@@ -1,22 +1,55 @@
-stages:
-  - deploy
 
-deploy-master:
-  stage: deploy
-  image: keplerhosting/ssh-client
-  before_script:
-    - echo "Deploying app"
-    - echo 'IMAGE_NAME='$CI_COMMIT_SHORT_SHA >> .env
-    - echo 'APP_PORT='$APP_PORT >> .env
-    - echo 'DB_PASSWORD='$DB_PASSWORD >> .env
-    - echo 'DB_DATABASE='$DB_DATABASE >> .env
-    - echo 'DB_USERNAME='$DB_USERNAME >> .env
-  script:
-    - chmod 400 $private_key
-    - rm -rf .git*
-    - ssh -o StrictHostKeyChecking=no -i $private_key deployer@46.246.75.163 "mkdir /tmp/app"
-    - tar -czf - . | ssh -o StrictHostKeyChecking=no -i $private_key deployer@46.246.75.163 "tar -xzf - -C /tmp/app"
-    - ssh -o StrictHostKeyChecking=no -i $private_key deployer@46.246.75.163 "rm -rf /home/deployer/aviator/* ; rm -rf /home/deployer/aviator/.* ; cp -r /tmp/app/. /home/deployer/aviator/ ; rm -rf /tmp/app"
-    - ssh -o StrictHostKeyChecking=no -i $private_key deployer@46.246.75.163 "cd /home/deployer/aviator/ && docker-compose -f docker-compose-staging.yml up --build --force-recreate -d"
-  only:
-    - dev
+name: Laravel CI Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Install PHP
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo_sqlite, sqlite3
+          coverage: none
+
+      # Install Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      # Install PHP dependencies
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      # Install frontend dependencies
+      - name: Install NPM dependencies
+        run: npm ci
+
+      # Build CSS and JavaScript
+      - name: Build frontend assets
+        run: npm run build
+s
+      # Prepare Laravel environment
+      - name: Prepare Laravel
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # Run tests
+      # - name: Run Laravel tests
+      #   run: php artisan test
