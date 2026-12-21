@@ -1,3 +1,4 @@
+
 name: Laravel CI Pipeline
 
 on:
@@ -9,35 +10,46 @@ on:
       - main
 
 jobs:
-  laravel-test:
+  test:
     runs-on: ubuntu-latest
 
     steps:
-      # Step 1: Download source code from GitHub
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # Step 2: Install PHP
+      # Install PHP
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
-          extensions: mbstring, xml, ctype, fileinfo, pdo_sqlite, sqlite3, bcmath
+          extensions: mbstring, pdo_sqlite, sqlite3
           coverage: none
 
-      # Step 3: Install Composer dependencies
-      - name: Install Composer dependencies
-        run: composer install --prefer-dist --no-progress --no-interaction
+      # Install Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
 
-      # Step 4: Configure Laravel environment
+      # Install PHP dependencies
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      # Install frontend dependencies
+      - name: Install NPM dependencies
+        run: npm ci
+
+      # Build CSS and JavaScript
+      - name: Build frontend assets
+        run: npm run build
+
+      # Prepare Laravel environment
       - name: Prepare Laravel
         run: |
           cp .env.example .env
           php artisan key:generate
 
-      # Step 5: Run Laravel tests
-      - name: Run tests
-        env:
-          DB_CONNECTION: sqlite
-          DB_DATABASE: ':memory:'
+      # Run tests
+      - name: Run Laravel tests
         run: php artisan test
