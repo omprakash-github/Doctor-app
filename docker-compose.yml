@@ -1,3 +1,4 @@
+
 services:
   app:
     build: .
@@ -27,15 +28,15 @@ services:
       - "3306:3306"
     restart: unless-stopped
     volumes:
-      - mysql-data: /var/lib/mysql
+      - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin","ping","-h","localhost","-u","root","-proot"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 30s
     networks:
-     - app-network
+      - app-network
 
   nginx:
     image: nginx:latest
@@ -48,12 +49,9 @@ services:
     restart: unless-stopped
     networks:
       - app-network
+
 networks:
-   app-network:
+  app-network:
+
 volumes:
   mysql-data:
-
-
-
-
-
