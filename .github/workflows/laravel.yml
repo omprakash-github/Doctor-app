@@ -1,10 +1,10 @@
-
-name: Laravel CI Pipeline
+name: Laravel Docker CI
 
 on:
   push:
     branches:
       - main
+
   pull_request:
     branches:
       - main
@@ -17,39 +17,15 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # Install PHP
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.2'
-          extensions: mbstring, pdo_sqlite, sqlite3
-          coverage: none
+      - name: Start Docker Compose
+        run: docker compose up -d --build
 
-      # Install Node.js
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: npm
+      - name: Check running containers
+        run: docker compose ps
 
-      # Install PHP dependencies
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist
+      - name: Run Laravel tests
+        run: docker compose exec -T app php artisan test
 
-      # Install frontend dependencies
-      - name: Install NPM dependencies
-        run: npm ci
-
-      # Build CSS and JavaScript
-      - name: Build frontend assets
-        run: npm run build
-
-      # Prepare Laravel environment
-      - name: Prepare Laravel
-        run: |
-          cp .env.example .env
-          php artisan key:generate
-
-      # Run tests
-      # - name: Run Laravel tests
-      #   run: php artisan test
+      - name: Stop containers
+        if: always()
+        run: docker compose down
