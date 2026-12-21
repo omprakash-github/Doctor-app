@@ -43,7 +43,7 @@ jobs:
       # Build CSS and JavaScript
       - name: Build frontend assets
         run: npm run build
-s
+
       # Prepare Laravel environment
       - name: Prepare Laravel
         run: |
